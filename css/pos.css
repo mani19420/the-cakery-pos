@@ -940,3 +940,60 @@ input { font-family: inherit; font-size: inherit; color: inherit; }
   .edit-section, .edit-totals, .edit-actions { padding-left: 14px; padding-right: 14px; }
   .edit-head { padding-left: 14px; padding-right: 14px; }
 }
+
+
+/* ===================================================================
+   MANAGE MENU modal (v13) — On/Off availability from the POS
+   =================================================================== */
+.mm-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+  background: var(--surface);
+}
+.mm-emoji { width: 26px; text-align: center; font-size: 1.1rem; }
+.mm-info { flex: 1; min-width: 0; }
+.mm-name {
+  display: block;
+  font-weight: 600; font-size: 0.85rem; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mm-meta { font-size: 0.72rem; color: var(--text-muted); }
+
+/* Toggle switch — pill + sliding knob */
+.mm-toggle {
+  position: relative;
+  width: 74px; height: 30px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex; align-items: center;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+  font: inherit;
+}
+.mm-toggle.on  { background: var(--success, #4F7A3D); }
+.mm-toggle.off { background: #C9BBA3; }
+.mm-knob {
+  position: absolute; top: 3px; left: 4px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  transition: transform 0.2s ease;
+}
+.mm-toggle.on .mm-knob  { transform: translateX(44px); }
+.mm-toggle.off .mm-knob { transform: translateX(0); }
+.mm-toggle.off .mm-label { margin-left: 34px; }
+.mm-toggle.on  .mm-label { margin-left: 8px; }
+.mm-label {
+  font-size: 0.68rem; font-weight: 700; color: #fff;
+  letter-spacing: 0.06em;
+  transition: margin 0.2s ease;
+  pointer-events: none;
+}
+.mm-toggle.busy { opacity: 0.6; pointer-events: none; }
+.mm-toggle:disabled { cursor: not-allowed; }

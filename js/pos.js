@@ -1090,6 +1090,94 @@ function setupEditModalListeners() {
 }
 
 // ----------------------------------------------------------------
+// MANAGE MENU (v13) — On/Off items from the POS itself.
+// Out-of-stock? Toggle OFF and the item disappears from the
+// customer menu immediately (realtime menu subscription).
+// Uses saveMenuItem() upsert with the SAME id — only the
+// `available` flag changes; nothing else is touched.
+// ----------------------------------------------------------------
+const MENU_MANAGE = { search: '' };
+
+function openManageMenu() {
+  if (!isSupabaseReady()) {
+    showToast('Supabase is not configured. Menu management needs the database.', 'error');
+    return;
+  }
+  renderManageMenuList();
+  document.getElementById('manageMenuModal').classList.add('open');
+}
+
+function closeManageMenu() {
+  document.getElementById('manageMenuModal').classList.remove('open');
+}
+
+function renderManageMenuList() {
+  const listEl = document.getElementById('menuManageList');
+  const menu = (typeof getMenu === 'function') ? getMenu() : [];
+  const q = MENU_MANAGE.search.trim().toLowerCase();
+  let items = menu;
+  if (q) items = items.filter(i => (i.name || '').toLowerCase().includes(q) || (i.category || '').toLowerCase().includes(q));
+  // Unavailable first (what needs attention), then by sort order.
+  items = items.slice().sort((a, b) => (a.available === false ? 0 : 1) - (b.available === false ? 0 : 1) || (a.sortOrder || 0) - (b.sortOrder || 0));
+
+  if (items.length === 0) {
+    listEl.innerHTML = '<div class="edit-empty">No matching items.</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(it => `
+    <div class="mm-row">
+      <span class="mm-emoji">${escapeHTML(it.emoji || '')}</span>
+      <div class="mm-info">
+        <span class="mm-name">${escapeHTML(it.name)}</span>
+        <span class="mm-meta">${escapeHTML(it.category || '')} · ${formatPrice(it.price)}</span>
+      </div>
+      <button type="button" class="mm-toggle ${it.available !== false ? 'on' : 'off'}"
+              data-menu-toggle="${escapeHTML(it.id)}" role="switch"
+              aria-checked="${it.available !== false}"
+              title="${it.available !== false ? 'ON — visible to customers. Click to hide.' : 'OFF — hidden from customers. Click to show.'}">
+        <span class="mm-knob"></span>
+        <span class="mm-label">${it.available !== false ? 'ON' : 'OFF'}</span>
+      </button>
+    </div>
+  `).join('');
+}
+
+async function toggleMenuItem(id) {
+  const item = getMenu().find(i => i.id === id);
+  if (!item) return;
+  const nextAvailable = item.available === false;   // flip
+  const btn = document.querySelector(`[data-menu-toggle="${CSS.escape(id)}"]`);
+  if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+  try {
+    // Upsert with the same id — only flips `available`, nothing else changes.
+    await saveMenuItem({ ...item, available: nextAvailable });
+    showToast(nextAvailable ? `"${item.name}" is back ON the menu` : `"${item.name}" is OFF — customers won't see it`, 'success', 1800);
+    renderManageMenuList();
+  } catch (e) {
+    showToast('Could not save: ' + (e.message || e), 'error');
+    renderManageMenuList();
+  } finally {
+    if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
+  }
+}
+
+function setupManageMenu() {
+  document.getElementById('manageMenuBtn').addEventListener('click', openManageMenu);
+  document.querySelectorAll('[data-menu-close]').forEach(el => {
+    el.addEventListener('click', closeManageMenu);
+  });
+  document.getElementById('menuManageSearch').addEventListener('input', (e) => {
+    MENU_MANAGE.search = e.target.value;
+    renderManageMenuList();
+  });
+  // Delegation: toggle click → flip availability
+  document.getElementById('menuManageList').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-menu-toggle]');
+    if (t) toggleMenuItem(t.dataset.menuToggle);
+  });
+}
+
+// ----------------------------------------------------------------
 // CONNECTION STATUS
 // ----------------------------------------------------------------
 function setConnectionStatus(online, text) {
@@ -1110,6 +1198,9 @@ function setupEventListeners() {
     POS_STATE.searchQuery = e.target.value;
     renderDashboard();
   });
+
+  // v13: Manage Menu (On/Off) modal wiring
+  setupManageMenu();
 
   // Delegation for action buttons
   document.addEventListener('click', async (e) => {
