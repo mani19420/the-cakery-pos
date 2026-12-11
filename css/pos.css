@@ -943,29 +943,49 @@ input { font-family: inherit; font-size: inherit; color: inherit; }
 
 
 /* ===================================================================
-   MANAGE MENU modal (v13) — On/Off availability from the POS
+   MANAGE MENU modal (v13/v16) — On/Off availability from the POS
+   Card poore screen height use karta hai (flex column): header/search
+   fixed rehte hain, list andar scroll karti hai — nested scroll nahi.
    =================================================================== */
+#manageMenuModal .modal-card {
+  display: flex; flex-direction: column;
+  max-height: 88vh; overflow: hidden;
+}
+#manageMenuModal .modal-card > .mm-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+}
+
+/* v16: do columns — ek nazar mein double items dikhte hain.
+   Narrow POS screens par apne aap ek column ho jata hai. */
+#menuManageList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  align-content: start;
+}
+@media (max-width: 760px) {
+  #menuManageList { grid-template-columns: 1fr; }
+}
 .mm-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  margin-bottom: 6px;
   background: var(--surface);
 }
-.mm-emoji { width: 26px; text-align: center; font-size: 1.1rem; }
+.mm-emoji { width: 32px; text-align: center; font-size: 1.35rem; flex-shrink: 0; }
 .mm-info { flex: 1; min-width: 0; }
 .mm-name {
   display: block;
-  font-weight: 600; font-size: 0.85rem; color: var(--text);
+  font-weight: 600; font-size: 0.98rem; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mm-meta { font-size: 0.72rem; color: var(--text-muted); }
+.mm-meta { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Toggle switch — pill + sliding knob */
 .mm-toggle {
   position: relative;
-  width: 74px; height: 30px;
+  width: 88px; height: 38px;
   border-radius: 999px;
   border: 1px solid transparent;
   cursor: pointer;
@@ -978,22 +998,61 @@ input { font-family: inherit; font-size: inherit; color: inherit; }
 .mm-toggle.on  { background: var(--success, #4F7A3D); }
 .mm-toggle.off { background: #C9BBA3; }
 .mm-knob {
-  position: absolute; top: 3px; left: 4px;
-  width: 22px; height: 22px;
+  position: absolute; top: 5px; left: 5px;
+  width: 28px; height: 28px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0,0,0,0.25);
   transition: transform 0.2s ease;
 }
-.mm-toggle.on .mm-knob  { transform: translateX(44px); }
+.mm-toggle.on .mm-knob  { transform: translateX(45px); }
 .mm-toggle.off .mm-knob { transform: translateX(0); }
-.mm-toggle.off .mm-label { margin-left: 34px; }
-.mm-toggle.on  .mm-label { margin-left: 8px; }
+.mm-toggle.off .mm-label { margin-left: 36px; }
+.mm-toggle.on  .mm-label { margin-left: 9px; }
 .mm-label {
-  font-size: 0.68rem; font-weight: 700; color: #fff;
+  font-size: 0.82rem; font-weight: 700; color: #fff;
   letter-spacing: 0.06em;
   transition: margin 0.2s ease;
   pointer-events: none;
 }
 .mm-toggle.busy { opacity: 0.6; pointer-events: none; }
 .mm-toggle:disabled { cursor: not-allowed; }
+
+
+/* ===================================================================
+   MANAGE MENU setup banner (v14) — shown when menu_items table is
+   missing/empty, with a one-click Seed Menu button
+   =================================================================== */
+.mm-banner {
+  padding: 14px 16px;
+  border: 1px solid #D8A95C;
+  background: rgba(216, 169, 92, 0.12);
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+.mm-banner code {
+  background: rgba(43,33,26,0.08);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 0.72rem;
+}
+.mm-banner-soft { border-color: var(--border-strong); background: rgba(43,33,26,0.05); }
+.mm-seed-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--text);
+  background: var(--espresso, #2B211A);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.mm-seed-btn:hover { opacity: 0.9; }
+.mm-seed-btn:disabled { opacity: 0.5; cursor: not-allowed; }

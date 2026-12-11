@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/pos.css?v=13">
+  <link rel="stylesheet" href="css/pos.css?v=16">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -182,16 +182,19 @@
        items disappear from the customer menu instantly (realtime). -->
   <div class="modal" id="manageMenuModal">
     <div class="modal-backdrop" data-menu-close></div>
-    <div class="modal-card" style="max-width:520px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <h3 class="modal-title" style="margin:0;">Manage Menu</h3>
-        <button class="btn-close" data-menu-close aria-label="Close">&times;</button>
+    <!-- v16: card flex-column hai — header/search fixed, sirf neeche ki list scroll karti hai -->
+    <div class="modal-card" style="max-width:860px;width:92vw;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-shrink:0;">
+        <h3 class="modal-title" style="margin:0;font-size:1.35rem;">Manage Menu</h3>
+        <button class="btn-close" data-menu-close aria-label="Close" style="font-size:1.5rem;">&times;</button>
       </div>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px;">
+      <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 12px;flex-shrink:0;">
         Toggle items ON/OFF — OFF items disappear from the customer menu immediately.
       </p>
-      <input type="text" id="menuManageSearch" placeholder="Search item…" style="width:100%;box-sizing:border-box;margin-bottom:10px;">
-      <div id="menuManageList" style="max-height:50vh;overflow-y:auto;"></div>
+      <input type="text" id="menuManageSearch" placeholder="Search item…" style="width:100%;box-sizing:border-box;margin-bottom:12px;padding:10px 12px;font-size:0.95rem;flex-shrink:0;">
+      <!-- v14: setup banner (missing/empty menu_items table) + one-click seed -->
+      <div id="menuSetupBanner" style="display:none;margin-bottom:12px;flex-shrink:0;"></div>
+      <div class="mm-scroll" id="menuManageList"></div>
     </div>
   </div>
 
@@ -251,10 +254,10 @@
   <!-- Notification sound (Web Audio API fallback used in JS, but keep a hidden audio) -->
   <audio id="notifSound" preload="auto"></audio>
 
-  <script src="js/supabase-config.js?v=13"></script>
-  <script src="js/menu-data.js?v=13"></script>
-  <script src="js/utils.js?v=13"></script>
-  <script src="js/menu-store.js?v=13"></script>
-  <script src="js/pos.js?v=13"></script>
+  <script src="js/supabase-config.js?v=16"></script>
+  <script src="js/menu-data.js?v=16"></script>
+  <script src="js/utils.js?v=16"></script>
+  <script src="js/menu-store.js?v=16"></script>
+  <script src="js/pos.js?v=16"></script>
 </body>
 </html>

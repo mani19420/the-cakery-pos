@@ -1096,13 +1096,17 @@ function setupEditModalListeners() {
 // Uses saveMenuItem() upsert with the SAME id — only the
 // `available` flag changes; nothing else is touched.
 // ----------------------------------------------------------------
-const MENU_MANAGE = { search: '' };
+const MENU_MANAGE = { search: '', tableOk: null, seeded: null };
 
-function openManageMenu() {
+async function openManageMenu() {
   if (!isSupabaseReady()) {
     showToast('Supabase is not configured. Menu management needs the database.', 'error');
     return;
   }
+  // v16: re-probe on every open (cheap: cached after first run, reset
+  // only after a seed). Catches the "table created / seeded later" case
+  // without a POS reload.
+  await refreshMenuDbState();
   renderManageMenuList();
   document.getElementById('manageMenuModal').classList.add('open');
 }
@@ -1111,8 +1115,90 @@ function closeManageMenu() {
   document.getElementById('manageMenuModal').classList.remove('open');
 }
 
+// v14: banner shown above the list when the menu_items table is
+// missing (or empty) — tells the cashier exactly how to fix it.
+// v16: after a seed (or after the user runs the SQL and reloads), the
+// cached probe state must be re-read — otherwise the modal keeps
+// showing the stale banner. Reset and re-probe on open.
+async function refreshMenuDbState() {
+  try {
+    // Reset the cached probe (menu-store keeps its own flag)
+    if (typeof _menuDbState !== 'undefined' && _menuDbState) {
+      _menuDbState.checked = false;
+      _menuDbState.tableOk = false;
+      _menuDbState.seeded = false;
+    }
+    const st = await checkMenuTable();
+    MENU_MANAGE.tableOk = st.tableOk;
+    MENU_MANAGE.seeded = st.seeded;
+  } catch (e) {
+    MENU_MANAGE.tableOk = false;
+    MENU_MANAGE.seeded = false;
+  }
+}
+
+function renderMenuSetupBanner() {
+  const el = document.getElementById('menuSetupBanner');
+  if (!el) return;
+  if (MENU_MANAGE.tableOk === false) {
+    el.innerHTML = `
+      <div class="mm-banner">
+        <strong>Menu database is not set up yet.</strong><br>
+        On/Off can't be saved until this table exists. Run
+        <code>sql/add-menu-items.sql</code> in your Supabase SQL Editor
+        (Dashboard → SQL Editor → paste → Run), then reload the POS and
+        click <b>Seed Menu</b>.
+      </div>`;
+    el.style.display = 'block';
+  } else if (MENU_MANAGE.seeded === false) {
+    // v16: covers empty AND incomplete (DB has fewer items than the
+    // full local menu — e.g. only the one item a toggle saved).
+    // Count from the local MENU_DATA (what Seed Menu will copy) —
+    // NOT from the DB cache, which may hold just the 1 saved item.
+    const localN = (typeof MENU_DATA !== 'undefined' && Array.isArray(MENU_DATA))
+      ? MENU_DATA.length
+      : (typeof getMenu === 'function' ? getMenu().length : 0);
+    el.innerHTML = `
+      <div class="mm-banner mm-banner-soft">
+        <strong>Database menu is incomplete — showing only saved items.</strong><br>
+        Click <b>Seed Menu</b> to copy all ${localN} items into the database.
+        <button type="button" id="menuSeedBtn" class="mm-seed-btn">Seed Menu</button>
+      </div>`;
+    el.style.display = 'block';
+    const btn = document.getElementById('menuSeedBtn');
+    if (btn) btn.addEventListener('click', seedMenuNow);
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+async function seedMenuNow() {
+  const btn = document.getElementById('menuSeedBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Seeding…'; }
+  try {
+    const count = await seedMenuFromLocal();
+    showToast(`Seeded ${count} items — On/Off now saves to the database.`, 'success', 4000);
+    // v16: reload menu from DB and re-probe so the banner clears itself.
+    await loadMenu();
+    await refreshMenuDbState();
+    renderManageMenuList();
+    renderMenuSetupBanner();
+  } catch (e) {
+    // Most likely cause at this point: table still missing → point to the SQL fix.
+    const msg = String(e.message || e);
+    if (msg.includes('menu_items') || msg.includes('schema cache') || msg.includes('PGRST')) {
+      showToast('Table not found yet — run sql/add-menu-items.sql in the Supabase SQL Editor first.', 'error', 6000);
+    } else {
+      showToast('Seed failed: ' + msg, 'error', 6000);
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Seed Menu'; }
+  }
+}
+
 function renderManageMenuList() {
   const listEl = document.getElementById('menuManageList');
+  renderMenuSetupBanner();
   const menu = (typeof getMenu === 'function') ? getMenu() : [];
   const q = MENU_MANAGE.search.trim().toLowerCase();
   let items = menu;
@@ -1154,7 +1240,13 @@ async function toggleMenuItem(id) {
     showToast(nextAvailable ? `"${item.name}" is back ON the menu` : `"${item.name}" is OFF — customers won't see it`, 'success', 1800);
     renderManageMenuList();
   } catch (e) {
-    showToast('Could not save: ' + (e.message || e), 'error');
+    // v14: point to the exact fix when the table is the problem.
+    const msg = String(e.message || e);
+    if (msg.includes('menu_items') || msg.includes('schema cache') || msg.includes('PGRST')) {
+      showToast('Menu table not found in the database — run sql/add-menu-items.sql in the Supabase SQL Editor (see the banner above).', 'error', 6000);
+    } else {
+      showToast('Could not save: ' + msg, 'error');
+    }
     renderManageMenuList();
   } finally {
     if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
@@ -1170,6 +1262,9 @@ function setupManageMenu() {
     MENU_MANAGE.search = e.target.value;
     renderManageMenuList();
   });
+  // v14: seed button (only visible in the setup banner state)
+  const seedBtn = document.getElementById('menuSeedBtn');
+  if (seedBtn) seedBtn.addEventListener('click', seedMenuNow);
   // Delegation: toggle click → flip availability
   document.getElementById('menuManageList').addEventListener('click', (e) => {
     const t = e.target.closest('[data-menu-toggle]');

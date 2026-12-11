@@ -756,6 +756,37 @@ function subscribeTax(callback) {
 }
 
 // ----------------------------------------------------------------
+// v14: menu table health check — is the menu coming from the live
+// database (toggles persist) or from the local fallback (toggles
+// can't be saved)? The POS Manage Menu modal shows a setup banner
+// when the table is missing so staff knows exactly what to do.
+// ----------------------------------------------------------------
+const _menuDbState = { checked: false, tableOk: false, seeded: false };
+
+async function checkMenuTable() {
+  if (!isSupabaseReady()) return _menuDbState;
+  if (!_menuDbState.checked) {
+    // One cheap probe: read a single row. A "schema cache"/PGRST205
+    // error means the table does not exist yet.
+    const { error } = await supabaseClient.from('menu_items').select('id').limit(1);
+    _menuDbState.tableOk = !error;
+    _menuDbState.checked = true;
+    if (_menuDbState.tableOk) {
+      // v16: "seeded" means the FULL local menu is in the DB — not just
+      // one or two rows saved by a toggle. If the DB has fewer items than
+      // the local menu (e.g. only the item whose toggle was flipped),
+      // the menu is incomplete and the POS shows the Seed banner.
+      const { count } = await supabaseClient.from('menu_items')
+        .select('id', { count: 'exact', head: true });
+      const localCount = _getMenuFallback().length;
+      _menuDbState.dbCount = typeof count === 'number' ? count : 0;
+      _menuDbState.seeded = _menuDbState.dbCount >= localCount && localCount > 0;
+    }
+  }
+  return _menuDbState;
+}
+
+// ----------------------------------------------------------------
 // Expose
 // ----------------------------------------------------------------
 if (typeof window !== 'undefined') {
@@ -768,6 +799,7 @@ if (typeof window !== 'undefined') {
     calcCartTotalsWithTax,
     loadStaffUsers, saveStaffUser, deleteStaffUser, verifyStaffLogin,
     loadSalesStats,
-    subscribeMenu, subscribeBrand, subscribeTax
+    subscribeMenu, subscribeBrand, subscribeTax,
+    checkMenuTable
   });
 }
